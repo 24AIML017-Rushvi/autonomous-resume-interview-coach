@@ -1,0 +1,60 @@
+services:
+  - type: web
+    name: resume-coach-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run db:migrate:deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: RAG_SERVICE_URL
+        sync: false
+      - key: RAG_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+
+  # Optional Render Docker deployment for the Python RAG service.
+  # Note: PyTorch + SentenceTransformers + ChromaDB require >= 2 GB RAM (Render Standard or higher),
+  # or deploy backend/rag_service/Dockerfile to Hugging Face Spaces (16 GB RAM free tier) / Railway.
+  # Uncomment this block only if deploying the RAG service on a paid Render plan with >= 2 GB RAM:
+  #
+  # - type: web
+  #   name: resume-coach-rag
+  #   runtime: docker
+  #   rootDir: backend/rag_service
+  #   dockerfilePath: ./Dockerfile
+  #   plan: standard
+  #   healthCheckPath: /health
+  #   disk:
+  #     name: chroma-data
+  #     mountPath: /app/chroma_db
+  #     sizeGB: 2
+  #   envVars:
+  #     - key: PORT
+  #       value: "8001"
+  #     - key: CHROMA_PERSIST_DIR
+  #       value: /app/chroma_db
+  #     - key: EMBEDDING_MODEL
+  #       value: all-MiniLM-L6-v2
+  #     - key: RAG_API_KEY
+  #       sync: false
