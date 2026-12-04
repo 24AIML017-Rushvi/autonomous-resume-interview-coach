@@ -1,0 +1,172 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum InterviewType {
+  TECHNICAL
+  HR
+  PROJECT_BASED
+}
+
+enum InterviewDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum InterviewStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id                String              @id @default(uuid())
+  fullName          String
+  email             String              @unique
+  password          String
+  role              Role                @default(USER)
+  avatar            String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  resumes           Resume[]
+  analyses          ResumeAnalysis[]
+  jobMatches        JobMatch[]
+  improvements      ResumeImprovement[]
+  interviewSessions InterviewSession[]
+}
+
+model Resume {
+  id                String              @id @default(uuid())
+  userId            String
+  title             String
+  originalFileName  String
+  storedFileName    String
+  fileUrl           String
+  fileSize          Int
+  mimeType          String
+  fileData          Bytes?
+  resumeText        String              @db.Text
+  status            String
+  parsingStatus     String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses          ResumeAnalysis[]
+  jobMatches        JobMatch[]
+  improvements      ResumeImprovement[]
+  interviewSessions InterviewSession[]
+}
+
+model ResumeAnalysis {
+  id               String   @id @default(uuid())
+  resumeId         String
+  userId           String?
+  atsScore         Int
+  classification   String?
+  skills           Json     // Array of strings
+  keywords         Json     // Array of strings (legacy/compatibility)
+  matchedKeywords  Json?    // Array of strings
+  missingKeywords  Json     // Array of strings
+  keywordCoverage  Int?
+  detectedSections Json?    // Array of strings
+  sectionAnalysis  Json?    // Section-wise detailed analysis & recommendations
+  breakdown        Json?    // Detailed breakdown (legacy/compatibility)
+  scoreBreakdown   Json?    // Detailed breakdown
+  wordCount        Int
+  pageCount        Int
+  suggestions      Json     // Array of strings
+  createdAt        DateTime @default(now())
+
+  resume           Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user             User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model JobMatch {
+  id                     String              @id @default(uuid())
+  userId                 String
+  resumeId               String
+  jobTitle               String?
+  jobDescription         String              @db.Text
+  matchPercentage        Int
+  semanticScore          Int?
+  matchedSkills          Json                // Array of strings
+  partiallyMatchedSkills Json?               // Array of { skill, matchedWith, similarity, reason }
+  missingSkills          Json                // Array of strings
+  matchedKeywords        Json                // Array of strings
+  missingKeywords        Json                // Array of strings
+  skillGapData           Json?               // Skill gap breakdown for visualization and reporting
+  suggestions            Json                // Array of strings
+  createdAt              DateTime            @default(now())
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume            Resume              @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  improvements      ResumeImprovement[]
+  interviewSessions InterviewSession[]
+}
+
+model ResumeImprovement {
+  id              String    @id @default(uuid())
+  userId          String
+  resumeId        String
+  jobMatchId      String?
+  targetJobTitle  String?
+  improvementData Json      // Stores structured improvements: summary, experience, projects, skills, achievements, certifications, overallSuggestions
+  createdAt       DateTime  @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume   Resume    @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  jobMatch JobMatch? @relation(fields: [jobMatchId], references: [id], onDelete: SetNull)
+}
+
+model InterviewSession {
+  id             String              @id @default(uuid())
+  userId         String
+  resumeId       String
+  jobMatchId     String?
+  targetJobTitle String?
+  jobDescription String?             @db.Text
+  interviewType  InterviewType       @default(TECHNICAL)
+  difficulty     InterviewDifficulty @default(INTERMEDIATE)
+  status         InterviewStatus     @default(IN_PROGRESS)
+  totalQuestions Int                 @default(5)
+  overallScore   Int?
+  summaryReport  Json?
+  createdAt      DateTime            @default(now())
+  completedAt    DateTime?
+
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume    Resume              @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  jobMatch  JobMatch?           @relation(fields: [jobMatchId], references: [id], onDelete: SetNull)
+  questions InterviewQuestion[]
+}
+
+model InterviewQuestion {
+  id                     String    @id @default(uuid())
+  sessionId              String
+  questionOrder          Int
+  questionText           String    @db.Text
+  category               String?
+  contextSnippet         String?   @db.Text
+  userAnswer             String?   @db.Text
+  score                  Int?
+  strengths              Json?
+  weaknesses             Json?
+  improvementSuggestions Json?
+  aiFeedback             String?   @db.Text
+  answeredAt             DateTime?
+  createdAt              DateTime  @default(now())
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+

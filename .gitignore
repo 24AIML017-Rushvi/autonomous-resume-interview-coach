@@ -1,0 +1,27 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Build outputs
+dist/
+backend/dist/
+frontend/dist/
+frontend/dist-ssr/
+
+# Uploaded files and local vector databases
+backend/uploads/
+backend/rag_service/.venv/
+backend/rag_service/chroma_db/
+backend/rag_service/__pycache__/
+
+# Logs and OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
